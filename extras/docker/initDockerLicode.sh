@@ -80,18 +80,11 @@ run_mongo() {
     echo [licode] mongodb already running
   fi
 
-  dbURL=`grep "config.nuve.dataBaseURL" $SCRIPTS/licode_default.js`
+  dbURL=$(grep "config.nuve.dataBaseURL" "$SCRIPTS/licode_default.js" | cut -d'"' -f 2)
 
-  dbURL=`echo $dbURL| cut -d'"' -f 2`
-  dbURL=`echo $dbURL| cut -d'"' -f 1`
-
-  echo [licode] Creating superservice in $dbURL
-  mongo $dbURL --eval "db.services.insert({name: 'superService', key: '$RANDOM', rooms: []})"
-  SERVID=`mongo $dbURL --quiet --eval "db.services.findOne()._id"`
-  SERVKEY=`mongo $dbURL --quiet --eval "db.services.findOne().key"`
-
-  SERVID=`echo $SERVID| cut -d'"' -f 2`
-  SERVID=`echo $SERVID| cut -d'"' -f 1`
+  echo "[licode] Creating superservice credentials"
+  credentials=$(node "$ROOT/nuve/createSuperService.js" "$dbURL" "${SERVID:-}" "${SERVKEY:-}")
+  IFS=$'\t' read -r SERVID SERVKEY <<< "$credentials"
 
   if [ -f "$BUILD_DIR/mongo.log" ]; then
     echo "Mongo Logs: "
@@ -100,12 +93,12 @@ run_mongo() {
 
   echo [licode] SuperService ID $SERVID
   echo [licode] SuperService KEY $SERVKEY
-  cd $BUILD_DIR
-  replacement=s/_auto_generated_ID_/${SERVID}/
-  sed $replacement $SCRIPTS/licode_default.js > $BUILD_DIR/licode_1.js
-  replacement=s/_auto_generated_KEY_/${SERVKEY}/
-  sed $replacement $BUILD_DIR/licode_1.js > $ROOT/licode_config.js
-  rm $BUILD_DIR/licode_1.js
+  cd "$BUILD_DIR"
+  replacement="s/_auto_generated_ID_/${SERVID}/"
+  sed "$replacement" "$SCRIPTS/licode_default.js" > "$BUILD_DIR/licode_1.js"
+  replacement="s/_auto_generated_KEY_/${SERVKEY}/"
+  sed "$replacement" "$BUILD_DIR/licode_1.js" > "$ROOT/licode_config.js"
+  rm "$BUILD_DIR/licode_1.js"
 
 }
 run_nuve() {
