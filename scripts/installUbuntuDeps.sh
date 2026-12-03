@@ -121,26 +121,37 @@ install_conan(){
 
 install_cmake(){
   mkdir -p "$PREFIX_DIR"
+  local cmake_version=3.31.12
+  local cmake_arch
+  local cmake_sha256
+  case "$(uname -m)" in
+    x86_64)
+      cmake_arch=x86_64
+      cmake_sha256=04c85c742484a490ee9deabab70c0af61b2592f99f768e87743f078366c1bbe2
+      ;;
+    aarch64|arm64)
+      cmake_arch=aarch64
+      cmake_sha256=846017cab38b185fd5050e1c09e081d71e92e517898521dd5b5483c987720074
+      ;;
+    *)
+      echo "Unsupported architecture for CMake: $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+
   if [ ! -x "$PREFIX_DIR/bin/cmake" ]; then
-    if [ ! -f "$LIB_DIR/cmake.tar.gz" ]; then
-      echo "Downloading CMake 3.31.12 source..."
-      curl -L -o "$LIB_DIR/cmake.tar.gz" https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12.tar.gz
-    fi
-
-    echo "Extracting CMake..."
-    tar -xzf "$LIB_DIR/cmake.tar.gz" -C "$LIB_DIR"
-
-    cd "$LIB_DIR/cmake-3.31.12"
-    ./bootstrap --prefix="$PREFIX_DIR"
-    make $FAST_MAKE -s V=0
-    make install
-
-    cd $CURRENT_DIR
-    rm -f "$LIB_DIR/cmake.tar.gz"
-    rm -rf "$LIB_DIR/cmake-3.31.12"
+    local cmake_installer="$LIB_DIR/cmake-${cmake_version}-linux-${cmake_arch}.sh"
+    echo "Downloading CMake ${cmake_version} Linux ${cmake_arch} binary..."
+    curl -fL -o "$cmake_installer" \
+      "https://github.com/Kitware/CMake/releases/download/v${cmake_version}/cmake-${cmake_version}-linux-${cmake_arch}.sh"
+    echo "${cmake_sha256}  ${cmake_installer}" | sha256sum --check
+    sh "$cmake_installer" --skip-license --exclude-subdir --prefix="$PREFIX_DIR"
+    rm -f "$cmake_installer"
   fi
+
   export CMAKE_CMD="$PREFIX_DIR/bin/cmake"
   export CMAKE_BIN="$PREFIX_DIR/bin/cmake"
+  "$CMAKE_BIN" --version
 }
 
 
