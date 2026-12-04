@@ -84,7 +84,7 @@ install_apt_deps(){
   sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
   sudo apt-get update -y
   echo "Installing gcc $gcc_version"
-  sudo apt-get install -qq git make gcc-$gcc_version g++-$gcc_version python3-pip python3-venv libssl-dev pkg-config libglib2.0-dev rabbitmq-server curl autoconf libtool automake xz-utils gnupg cpplint -y
+  sudo apt-get install -qq git make gcc-$gcc_version g++-$gcc_version python3-pip python3-venv libssl-dev pkg-config libglib2.0-dev rabbitmq-server curl autoconf libtool automake xz-utils gnupg -y
   sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-$gcc_version 60 --slave /usr/bin/g++ g++ /usr/bin/g++-$gcc_version
   echo "done"
 
@@ -117,6 +117,11 @@ install_conan(){
   sudo python3 -m venv /opt/licode-tools
   sudo /opt/licode-tools/bin/pip install conan==1.62.0
   sudo ln -sf /opt/licode-tools/bin/conan /usr/local/bin/conan
+}
+
+install_cpplint(){
+  sudo /opt/licode-tools/bin/pip install cpplint==1.5.4
+  sudo ln -sf /opt/licode-tools/bin/cpplint /usr/local/bin/cpplint
 }
 
 install_cmake(){
@@ -326,6 +331,7 @@ install_apt_deps
 install_cmake
 install_mongodb
 install_conan
+install_cpplint
 check_proxy
 install_openssl
 install_libsrtp
