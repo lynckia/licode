@@ -14,25 +14,13 @@ LIB_DIR=$BUILD_DIR/libdeps
 PREFIX_DIR=$LIB_DIR/build/
 FAST_MAKE=''
 
-gcc_version=0
-
-check_version(){
-  local ubuntu_release
-  ubuntu_release=$(lsb_release -rs)
-  if [[ "$ubuntu_release" == "18.04" ]] || [[ "$ubuntu_release" == "20.04" ]]; then
-     gcc_version=10
-  elif [[ "$ubuntu_release" == "22.04" ]]; then
-     gcc_version=11
-  else
-     gcc_version=12
-  fi
-}
+gcc_version=12
 
 check_sudo(){
   if [ -z `command -v sudo` ]; then
     echo 'sudo is not available, will install it.'
     apt-get update -y
-    apt-get install sudo
+    apt-get install -qq sudo -y
   fi
 }
 
@@ -95,9 +83,8 @@ install_apt_deps(){
   sudo apt-get install -qq software-properties-common -y
   sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
   sudo apt-get update -y
-  check_version
   echo "Installing gcc $gcc_version"
-  sudo apt-get install -qq git make gcc-$gcc_version g++-$gcc_version python3-pip libssl-dev cmake pkg-config libglib2.0-dev rabbitmq-server curl autoconf libtool automake xz-utils gnupg -y
+  sudo apt-get install -qq git make gcc-$gcc_version g++-$gcc_version python3-pip python3-venv libssl-dev pkg-config libglib2.0-dev rabbitmq-server curl autoconf libtool automake xz-utils gnupg -y
   sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-$gcc_version 60 --slave /usr/bin/g++ g++ /usr/bin/g++-$gcc_version
   echo "done"
 
@@ -108,23 +95,13 @@ install_apt_deps(){
 install_mongodb(){
   local arch
   arch=$(uname -m)
-  local ubuntu_release
-  ubuntu_release=$(lsb_release -rs)
-  if [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ] || [ "$ubuntu_release" = "22.04" ]; then
-    echo "Installing mongodb-org from apt ($arch, Ubuntu $ubuntu_release)"
-    local ubuntu_codename
-    ubuntu_codename=$(lsb_release -cs)
-    curl -fsSL https://www.mongodb.org/static/pgp/server-6.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-6.0.gpg --dearmor --yes
-    echo "deb [ arch=arm64,amd64 signed-by=/usr/share/keyrings/mongodb-server-6.0.gpg ] https://repo.mongodb.org/apt/ubuntu ${ubuntu_codename}/mongodb-org/6.0 multiverse" | \
-      sudo tee /etc/apt/sources.list.d/mongodb-org-6.0.list
-    sudo apt-get update -y
-    sudo apt-get install -y mongodb-org
-    return
+  if [ "$arch" = "arm64" ]; then
+    arch=aarch64
   fi
   if [ -d $LIB_DIR ]; then
-    echo "Installing mongodb-org from tar"
-    sudo apt-get install -y libcurl4 openssl liblzma5
-    local mongodb_tarball=mongodb-linux-x86_64-ubuntu2004-4.4.13.tgz
+    echo "Installing mongodb from tar ($arch)"
+    sudo apt-get install -y libcurl4t64 openssl liblzma5
+    local mongodb_tarball=mongodb-linux-${arch}-ubuntu2404-8.0.38.tgz
     wget -P $LIB_DIR "https://fastdl.mongodb.org/linux/${mongodb_tarball}"
     tar -zxvf "$LIB_DIR/${mongodb_tarball}" -C $LIB_DIR
     local mongodb_dir
@@ -137,11 +114,49 @@ install_mongodb(){
 }
 
 install_conan(){
-  sudo pip3 install conan==1.62.0
+  sudo python3 -m venv /opt/licode-tools
+  sudo /opt/licode-tools/bin/pip install conan==1.62.0
+  sudo ln -sf /opt/licode-tools/bin/conan /usr/local/bin/conan
 }
 
 install_cpplint(){
-   sudo pip3 install cpplint==1.5.4
+  sudo /opt/licode-tools/bin/pip install cpplint==1.5.4
+  sudo ln -sf /opt/licode-tools/bin/cpplint /usr/local/bin/cpplint
+}
+
+install_cmake(){
+  mkdir -p "$PREFIX_DIR"
+  local cmake_version=3.31.12
+  local cmake_arch
+  local cmake_sha256
+  case "$(uname -m)" in
+    x86_64)
+      cmake_arch=x86_64
+      cmake_sha256=04c85c742484a490ee9deabab70c0af61b2592f99f768e87743f078366c1bbe2
+      ;;
+    aarch64|arm64)
+      cmake_arch=aarch64
+      cmake_sha256=846017cab38b185fd5050e1c09e081d71e92e517898521dd5b5483c987720074
+      ;;
+    *)
+      echo "Unsupported architecture for CMake: $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+
+  if [ ! -x "$PREFIX_DIR/bin/cmake" ]; then
+    local cmake_installer="$LIB_DIR/cmake-${cmake_version}-linux-${cmake_arch}.sh"
+    echo "Downloading CMake ${cmake_version} Linux ${cmake_arch} binary..."
+    curl -fL -o "$cmake_installer" \
+      "https://github.com/Kitware/CMake/releases/download/v${cmake_version}/cmake-${cmake_version}-linux-${cmake_arch}.sh"
+    echo "${cmake_sha256}  ${cmake_installer}" | sha256sum --check
+    sh "$cmake_installer" --skip-license --exclude-subdir --prefix="$PREFIX_DIR"
+    rm -f "$cmake_installer"
+  fi
+
+  export CMAKE_CMD="$PREFIX_DIR/bin/cmake"
+  export CMAKE_BIN="$PREFIX_DIR/bin/cmake"
+  "$CMAKE_BIN" --version
 }
 
 
@@ -313,14 +328,15 @@ mkdir -p $PREFIX_DIR
 
 check_sudo
 install_apt_deps
+install_cmake
 install_mongodb
 install_conan
+install_cpplint
 check_proxy
 install_openssl
 install_libsrtp
 install_opus
 install_libnice
-install_cpplint
 
 if [ "$ENABLE_GPL" = "true" ]; then
   install_mediadeps
