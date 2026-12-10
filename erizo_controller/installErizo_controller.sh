@@ -27,6 +27,13 @@ echo [erizo_controller] Done, node_modules installed
 
 cd ./erizoClient/
 
+# Webpack 4's Terser cache uses MD4, disabled by default in OpenSSL 3.
+case " ${NODE_OPTIONS:-} " in
+  *" --openssl-legacy-provider "*) ;;
+  *) NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--openssl-legacy-provider" ;;
+esac
+export NODE_OPTIONS
+
 $LICODE_ROOT/node_modules/.bin/gulp erizo
 
 check_result $?
