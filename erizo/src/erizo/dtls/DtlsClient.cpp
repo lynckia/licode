@@ -35,7 +35,7 @@ const char* DtlsSocketContext::DefaultSrtpProfile = "SRTP_AES128_CM_SHA1_80";
 X509 *DtlsSocketContext::mCert = nullptr;
 EVP_PKEY *DtlsSocketContext::privkey = nullptr;
 
-static const int KEY_LENGTH = 1024;
+static const int KEY_LENGTH = 2048;
 
 static std::mutex* array_mutex;
 
@@ -195,7 +195,7 @@ int createCert(const std::string& pAor, int expireDays, int keyLen, X509*& outCe
   BIGNUM* exponent = BN_new();
   BN_set_word(exponent, 0x10001);
 
-  RSA_generate_key_ex(rsa, KEY_LENGTH, exponent, NULL);
+  RSA_generate_key_ex(rsa, keyLen, exponent, NULL);
 
   // RSA* rsa = RSA_generate_key(keyLen, RSA_F4, NULL, NULL);
   assert(rsa);    // couldn't make key pair
@@ -316,12 +316,12 @@ int createCert(const std::string& pAor, int expireDays, int keyLen, X509*& outCe
         SSL_library_init();
         SSL_load_error_strings();
         ERR_load_crypto_strings();
-        createCert("sip:licode@lynckia.com", 365, 1024, DtlsSocketContext::mCert, DtlsSocketContext::privkey);
+        createCert("sip:licode@lynckia.com", 365, KEY_LENGTH, DtlsSocketContext::mCert, DtlsSocketContext::privkey);
       }
 #else
       if (DtlsSocketContext::mCert == nullptr) {
         OPENSSL_init_ssl(0, NULL);
-        createCert("sip:licode@lynckia.com", 365, 1024, DtlsSocketContext::mCert, DtlsSocketContext::privkey);
+        createCert("sip:licode@lynckia.com", 365, KEY_LENGTH, DtlsSocketContext::mCert, DtlsSocketContext::privkey);
       }
 #endif
     }
