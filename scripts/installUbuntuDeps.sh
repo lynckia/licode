@@ -75,10 +75,12 @@ install_nvm_node() {
 }
 
 install_apt_deps(){
+  sudo apt-get update -y
+  # libatomic1 is needed for node 26 and it does not come with the base docker image
+  sudo apt-get install -qq libatomic1 -y
   install_nvm_node
   nvm use
   npm install
-  sudo apt-get update -y
   sudo apt-get install -qq python3-software-properties -y
   sudo apt-get install -qq software-properties-common -y
   sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y

@@ -25,7 +25,7 @@
     "karma-mocha": "^2.0.1",
     "karma-mocha-reporter": "^2.2.5",
     "karma-sinon": "^1.0.5",
-    "mocha": "^9.2.2",
+    "mocha": "^11.8.0",
     "mock-require": "^3.0.3",
     "run-sequence": "~2.2.1",
     "script-loader": "~0.7.2",
@@ -35,6 +35,11 @@
     "webpack": "4.47.0",
     "webpack-stream": "^6.1.2",
     "winston": "^3.2.1"
+  },
+  "overrides": {
+    "mocha": {
+      "yargs": "17.7.3"
+    }
   },
   "contributors": [
     {
@@ -52,10 +57,10 @@
   ],
   "scripts": {
     "buildClient": "cd erizo_controller/erizoClient && ../../node_modules/.bin/gulp",
-    "test": "./node_modules/mocha/bin/mocha --exit nuve/nuveAPI/test/* erizo_controller/test/erizoController/* erizo_controller/test/erizoAgent/* erizo_controller/test/erizoJS/*",
-    "testRtc": "ONLY_FULL_RTC=1 ./node_modules/mocha/bin/mocha --exit nuve/nuveAPI/test/* erizo_controller/test/erizoController/* erizo_controller/test/erizoAgent/* erizo_controller/test/erizoJS/*",
+    "test": "./node_modules/.bin/mocha --exit nuve/nuveAPI/test/* erizo_controller/test/erizoController/* erizo_controller/test/erizoAgent/* erizo_controller/test/erizoJS/*",
+    "testRtc": "ONLY_FULL_RTC=1 ./node_modules/.bin/mocha --exit nuve/nuveAPI/test/* erizo_controller/test/erizoController/* erizo_controller/test/erizoAgent/* erizo_controller/test/erizoJS/*",
     "testClient": " ./node_modules/karma/bin/karma start test/karma.conf.js",
-    "testNegotiation": " cd test/negotiation && ../../node_modules/mocha/bin/mocha --exit -b  ./index.js",
+    "testNegotiation": " cd test/negotiation && ../../node_modules/.bin/mocha --exit -b  ./index.js",
     "lintClient": "cd erizo_controller/erizoClient && ../../node_modules/.bin/gulp lint",
     "lintErizoController": "./node_modules/.bin/eslint erizo_controller/erizoAgent erizo_controller/erizoController erizo_controller/erizoJS erizo_controller/common erizo_controller/test erizo_controller/ROV",
     "lintBasicExample": "./node_modules/.bin/eslint extras/basic_example/basicServer.js extras/basic_example/public",

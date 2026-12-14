@@ -426,17 +426,16 @@ describe('Erizo JS Controller', () => {
         });
     });
 
-    it('should succeed sending started event', () => {
+    it('should succeed sending started event', async () => {
       mocks.WebRtcConnection.init.returns(1).callsArgWith(0, 101); // CONN_INITIAL
       mocks.WebRtcConnection.addMediaStream.returns(Promise.resolve());
       controller.addPublisher(kArbitraryErizoControllerId, kArbitraryClientId,
         kArbitraryStreamId, {}, callback);
-      setTimeout(() => {
-        expect(callback.callCount).to.equal(2);
-        expect(callback.args[0]).to.deep.equal(['callback', { type: 'initializing',
-          connectionId: `${kArbitraryClientId}_${kArbitraryErizoJSId}_1` }]);
-        expect(callback.args[1]).to.deep.equal(['callback', { type: 'started' }]);
-      }, 20);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(callback.callCount).to.equal(2);
+      expect(callback.args[0]).to.deep.equal(['callback', { type: 'initializing',
+        connectionId: `${kArbitraryClientId}_${kArbitraryErizoJSId}_1` }]);
+      expect(callback.args[1]).to.deep.equal(['callback', { type: 'started' }]);
     });
 
     describe('Process Signaling Message', () => {
@@ -755,18 +754,17 @@ describe('Erizo JS Controller', () => {
         mocks.WebRtcConnection.init.onFirstCall().returns(1);
       });
 
-      it('should remove the publisher if the client has a stream', () => {
+      it('should remove the publisher if the client has a stream', async () => {
         controller.addPublisher(kArbitraryErizoControllerId, kArbitraryClientId,
           kArbitraryStreamId, {}, callback);
         const removeCallback = sinon.stub();
         controller.removeClient(kArbitraryClientId, removeCallback);
-        setTimeout(() => {
-          expect(removeCallback.args[0]).to.deep.equal(['callback', true]);
-          expect(mocks.OneToManyProcessor.close.callCount).to.equal(1);
-        }, 0);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(removeCallback.args[0]).to.deep.equal(['callback', true]);
+        expect(mocks.OneToManyProcessor.close.callCount).to.equal(1);
       });
 
-      it('should remove the subscriber if the client has a subscription', () => {
+      it('should remove the subscriber if the client has a subscription', async () => {
         const kArbitrarySubClientId = 'subClientId1';
         const subCallback = sinon.stub();
         controller.addPublisher(kArbitraryErizoControllerId, kArbitraryClientId,
@@ -776,10 +774,9 @@ describe('Erizo JS Controller', () => {
           kArbitraryStreamId, {}, subCallback);
         const removeCallback = sinon.stub();
         controller.removeClient(kArbitrarySubClientId, removeCallback);
-        setTimeout(() => {
-          expect(removeCallback.args[0]).to.deep.equal(['callback', true]);
-          expect(mocks.OneToManyProcessor.removeSubscriber.callCount).to.equal(1);
-        }, 0);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(removeCallback.args[0]).to.deep.equal(['callback', true]);
+        expect(mocks.OneToManyProcessor.removeSubscriber.callCount).to.equal(1);
       });
 
       it('should fail closing an unknown Client', () => {
