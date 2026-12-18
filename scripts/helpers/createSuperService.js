@@ -1,5 +1,10 @@
 const crypto = require('crypto');
-const { MongoClient, ObjectId } = require('mongodb');
+const path = require('path');
+// Nuve's dependencies are installed under nuve/node_modules.
+const mongodbPath = require.resolve('mongodb', {
+  paths: [path.resolve(__dirname, '../../nuve')],
+});
+const { MongoClient, ObjectId } = require(mongodbPath);
 
 const [databaseUrl, suppliedId = '', suppliedKey = ''] = process.argv.slice(2);
 
@@ -37,7 +42,11 @@ const getOrCreateSuperService = async (services) => {
     key: suppliedKey,
     rooms: [],
   };
-  const existing = await services.findOne(service);
+  const existing = await services.findOne({
+    _id: id,
+    name: service.name,
+    key: service.key,
+  });
 
   if (!existing) {
     await services.insertOne(service);
@@ -48,7 +57,9 @@ const getOrCreateSuperService = async (services) => {
 
 const main = async () => {
   if (!databaseUrl) {
-    throw new Error('Usage: node createSuperService.js <mongodb-uri> [SERVID SERVKEY]');
+    throw new Error(
+      'Usage: node scripts/helpers/createSuperService.js <mongodb-uri> [SERVID SERVKEY]',
+    );
   }
 
   const client = new MongoClient(databaseUrl, { useUnifiedTopology: true });
