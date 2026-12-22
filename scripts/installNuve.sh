@@ -30,7 +30,7 @@ install_nuve(){
 
 get_or_create_superservice_credentials(){
   local credentials
-  credentials=$(node "$ROOT/nuve/createSuperService.js" "$dbURL" "${SERVID:-}" "${SERVKEY:-}")
+  credentials=$(node "$ROOT/scripts/helpers/createSuperService.js" "$dbURL" "${SERVID:-}" "${SERVKEY:-}")
   IFS=$'\t' read -r SERVID SERVKEY <<< "$credentials"
 }
 

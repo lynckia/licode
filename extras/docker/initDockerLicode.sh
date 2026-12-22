@@ -83,7 +83,7 @@ run_mongo() {
   dbURL=$(grep "config.nuve.dataBaseURL" "$SCRIPTS/licode_default.js" | cut -d'"' -f 2)
 
   echo "[licode] Creating superservice credentials"
-  credentials=$(node "$ROOT/nuve/createSuperService.js" "$dbURL" "${SERVID:-}" "${SERVKEY:-}")
+  credentials=$(node "$ROOT/scripts/helpers/createSuperService.js" "$dbURL" "${SERVID:-}" "${SERVKEY:-}")
   IFS=$'\t' read -r SERVID SERVKEY <<< "$credentials"
 
   if [ -f "$BUILD_DIR/mongo.log" ]; then
